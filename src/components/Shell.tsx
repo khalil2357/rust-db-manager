@@ -56,7 +56,7 @@ export default function Shell({ title, children, status, onTheme }: { title: str
         <span className="flex flex-1 items-center gap-6 truncate">{status}</span>
         <span className="w-16">Ln {pos.ln}</span><span className="w-16">Col {pos.col}</span><span>INS</span>
       </div>
-      {about && <Modal title="About Rust DB Manager" onClose={() => setAbout(false)} width={380}><div className="space-y-1"><div className="text-[14px] font-semibold">Rust DB Manager 0.1.0</div><div>Native database manager (Rust + Tauri 2).</div><div className="text-muted">github.com/khalil2357/rust-db-manager · MIT</div></div></Modal>}
+      {about && <Modal title="About Rust DB Manager" onClose={() => setAbout(false)} width={380}><div className="space-y-1"><div className="text-[14px] font-semibold">Rust DB Manager 0.0.1</div><div>Native database manager (Rust + Tauri 2).</div><div className="text-muted">github.com/khalil2357/rust-db-manager · MIT</div></div></Modal>}
     </div>
   );
 }

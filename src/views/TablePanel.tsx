@@ -69,7 +69,7 @@ export default function TablePanel({ conn, target, kind, onChanged }: { conn: Co
             {canFilter && (
               <div className="relative">
                 <Search size={13} className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-muted" />
-                <input className="input !pl-7 w-56" placeholder="Search all columns…" value={sq} onChange={(e) => setSq(e.target.value)}
+                <input spellCheck={false} autoCorrect="off" autoCapitalize="off" className="input !pl-7 w-56" placeholder="Search all columns…" value={sq} onChange={(e) => setSq(e.target.value)}
                   onKeyDown={(e) => { if (e.key === "Enter") apply({ ...q, offset: 0, search: sq.trim() || null, search_cols: names }); if (e.key === "Escape") { setSq(""); apply({ ...q, offset: 0, search: null }); } }} />
               </div>
             )}

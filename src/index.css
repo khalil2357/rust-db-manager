@@ -3,7 +3,7 @@
 
 :root {
   --bg: #eeeef2; --panel: #ffffff; --panel2: #e6e7ed; --line: #ccced8; --text: #1e1e1e; --muted: #717171;
-  --accent: #0e639c; --accent-fg: #fff; --danger: #c42b1c; --ok: #107c10; --warn: #9d5d00; --sel: #c9def5; --title: #4d6082; --gridline: #e0e0e0;
+  --accent: #0078d7; --accent-fg: #fff; --danger: #c42b1c; --ok: #107c10; --warn: #9d5d00; --sel: #c9def5; --title: #4d6082; --gridline: #e0e0e0;
   color-scheme: light;
 }
 .dark {
@@ -59,3 +59,29 @@ table.grid td.rn, table.grid th.rn { background: var(--bg); color: var(--muted);
 .tbtn { display: inline-flex; align-items: center; gap: 5px; padding: 2px 6px; border: 1px solid transparent; background: transparent; cursor: default; }
 .tbtn:hover:not(:disabled) { background: var(--sel); border-color: #99bde6; } .tbtn:disabled { opacity: .4; }
 .tsep { width: 1px; height: 18px; background: var(--line); margin: 0 4px; }
+
+/* ---- Landing hero (Windows 10 / Fluent-flat) ---- */
+.hero { position: relative; overflow: hidden; color: #fff; background: linear-gradient(115deg, #005a9e, #0078d7 55%, #2b88d8); background-size: 200% 200%; animation: heroBg 14s ease-in-out infinite; }
+.hero-kicker { font-size: 11px; letter-spacing: .28em; opacity: .85; margin-bottom: 6px; animation: fadeUp .6s both; }
+.hero-title { font-family: "Segoe UI Light", "Segoe UI", system-ui, -apple-system, sans-serif; font-weight: 200; font-size: 54px; line-height: 1.05; letter-spacing: -.01em; }
+.hero-title span { display: inline-block; opacity: 0; animation: letterIn .6s cubic-bezier(.2,.8,.2,1) forwards; }
+.hero-sub { margin-top: 10px; font-size: 16px; font-weight: 300; opacity: .95; }
+.hero-type { font-weight: 600; }
+.hero-caret { display: inline-block; width: 2px; height: 1.05em; margin-left: 2px; vertical-align: -3px; background: #fff; animation: blink 1s steps(1) infinite; }
+.hero-btn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 16px; font-size: 12px; color: #fff; border: 1px solid rgba(255,255,255,.7); background: transparent; }
+.hero-btn:hover { background: rgba(255,255,255,.18); }
+.hero-btn-main { background: #fff; color: #005a9e; border-color: #fff; font-weight: 600; }
+.hero-btn-main:hover { background: #e6f1fb; }
+.hero-tiles { position: absolute; right: 36px; top: 50%; transform: translateY(-50%); display: grid; grid-template-columns: repeat(3, 64px); gap: 6px; opacity: .9; }
+.hero-tiles i { display: block; height: 64px; background: rgba(255,255,255,.16); animation: tilePulse 4s ease-in-out infinite; }
+.hero-tiles i:nth-child(2) { animation-delay: .4s; background: rgba(255,255,255,.28); } .hero-tiles i:nth-child(3) { animation-delay: .8s; }
+.hero-tiles i:nth-child(4) { animation-delay: 1.2s; background: rgba(255,255,255,.1); } .hero-tiles i:nth-child(5) { animation-delay: 1.6s; background: rgba(255,255,255,.24); } .hero-tiles i:nth-child(6) { animation-delay: 2s; }
+.card { transition: border-color .15s, background .15s; }
+.card:hover { border-color: var(--accent); }
+@keyframes letterIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: .85; transform: none; } }
+@keyframes blink { 50% { opacity: 0; } }
+@keyframes heroBg { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+@keyframes tilePulse { 0%,100% { opacity: .35; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .hero, .hero-title span, .hero-tiles i, .hero-caret, .hero-kicker { animation: none; opacity: 1; } }
+@media (max-width: 1000px) { .hero-tiles { display: none; } }

@@ -61,7 +61,9 @@ export default function Dashboard({ onOpen, startWithForm, onFormShown }: { onOp
         <button className="btn" onClick={() => setForm(blankConfig())}><Plus size={14} />New</button>
       </header>
 
-      <main className="flex-1 space-y-8 overflow-auto px-4 py-3">
+      <main className="flex-1 overflow-auto">
+        <Hero onNew={() => setForm(blankConfig())} onScan={() => scan(false)} count={found.length} />
+        <div className="space-y-8 px-6 py-5">
         {active.length > 0 && (
           <Section title="Active connections">
             {active.filter((a) => match(a.name)).map((a) => (
@@ -92,19 +94,59 @@ export default function Dashboard({ onOpen, startWithForm, onFormShown }: { onOp
             <div className="flex flex-col items-center gap-1.5"><Plus size={22} /><span>Add connection</span></div>
           </button>
         </Section>
+        </div>
       </main>
 
       {form && <ConnectionForm initial={form} onClose={() => setForm(null)} onSaved={async () => { setForm(null); await reload(); }} />}
-      {del && <Confirm title="Delete connection" confirmLabel="Delete" body={<>Remove <b>{del.name}</b> and its saved password from the Keychain? The database itself is not touched.</>}
+      {del && <Confirm title="Delete connection" confirmLabel="Delete" body={<>Remove <b>{del.name}</b> and its saved password? The database itself is not touched.</>}
         onClose={() => setDel(null)} onConfirm={async () => { await api.remove(del.id); setDel(null); await reload(); }} />}
     </div>
+  );
+}
+
+const TAGS = ["PostgreSQL", "MySQL", "MariaDB", "SQLite", "Redis", "MongoDB"];
+function useTypewriter(words: string[]) {
+  const [txt, setTxt] = useState("");
+  useEffect(() => {
+    let w = 0, i = 0, del = false, t: number;
+    const tick = () => {
+      const word = words[w];
+      i += del ? -1 : 1;
+      setTxt(word.slice(0, i));
+      let wait = del ? 45 : 90;
+      if (!del && i === word.length) { del = true; wait = 1400; }
+      else if (del && i === 0) { del = false; w = (w + 1) % words.length; wait = 300; }
+      t = window.setTimeout(tick, wait);
+    };
+    t = window.setTimeout(tick, 600);
+    return () => clearTimeout(t);
+  }, []); // eslint-disable-line
+  return txt;
+}
+function Hero({ onNew, onScan, count }: { onNew: () => void; onScan: () => void; count: number }) {
+  const typed = useTypewriter(TAGS);
+  return (
+    <section className="hero">
+      <div className="hero-tiles" aria-hidden><i /><i /><i /><i /><i /><i /></div>
+      <div className="relative z-10 px-8 py-9">
+        <div className="hero-kicker">NATIVE · FAST · LOCAL</div>
+        <h1 className="hero-title" aria-label="Rust DB Manager">
+          {"Rust DB Manager".split("").map((ch, i) => <span key={i} style={{ animationDelay: `${i * 55}ms` }}>{ch === " " ? "\u00a0" : ch}</span>)}
+        </h1>
+        <p className="hero-sub">One small, fast window for <b className="hero-type">{typed}</b><span className="hero-caret" /></p>
+        <div className="mt-5 flex items-center gap-2">
+          <button className="hero-btn hero-btn-main" onClick={onNew}><Plus size={14} />New connection</button>
+          <button className="hero-btn" onClick={onScan}><RefreshCw size={14} />Scan this Mac{count ? ` (${count} found)` : ""}</button>
+        </div>
+      </div>
+    </section>
   );
 }
 
 function Section({ title, right, children }: { title: string; right?: React.ReactNode; children: React.ReactNode }) {
   return (
     <section>
-      <div className="mb-3 flex items-center justify-between"><h2 className="text-[12px] font-semibold uppercase tracking-wider text-muted">{title}</h2><div className="flex gap-1">{right}</div></div>
+      <div className="mb-3 flex items-center justify-between"><h2 className="text-[15px] font-light text-text">{title}</h2><div className="flex gap-1">{right}</div></div>
       <div className="grid grid-cols-[repeat(auto-fill,minmax(290px,1fr))] gap-4">{children}</div>
     </section>
   );

@@ -26,16 +26,21 @@ struct Candidate { sources: BTreeSet<String>, hint: Option<String> }
 
 const DB_PROCS: &[&str] = &["postgres", "mysqld", "mariadbd", "redis-server", "valkey-server", "mongod", "redis-stack", "docker", "com.docker"];
 const DEFAULT_PORTS: &[u16] = &[5432, 3306, 6379, 27017];
+#[cfg(not(windows))]
 const PATH: &str = "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:/Applications/Docker.app/Contents/Resources/bin";
 
 async fn run(cmd: &str, args: &[&str], secs: u64) -> Option<String> {
-    let fut = tokio::process::Command::new(cmd).args(args).env("PATH", PATH).kill_on_drop(true).output();
+    let mut c = tokio::process::Command::new(cmd);
+    c.args(args).kill_on_drop(true);
+    #[cfg(not(windows))] c.env("PATH", PATH);
+    #[cfg(windows)] c.creation_flags(0x0800_0000); // CREATE_NO_WINDOW: no console flash
+    let fut = c.output();
     let out = timeout(Duration::from_secs(secs), fut).await.ok()?.ok()?;
     if !out.status.success() && out.stdout.is_empty() { return None; }
     Some(String::from_utf8_lossy(&out.stdout).into_owned())
 }
 
-fn home() -> Option<std::path::PathBuf> { std::env::var_os("HOME").map(Into::into) }
+fn home() -> Option<std::path::PathBuf> { std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE")).map(Into::into) }
 
 fn config_ports(cands: &mut BTreeMap<u16, Candidate>) {
     let mut files: Vec<(std::path::PathBuf, &str)> = vec![];
@@ -70,6 +75,24 @@ fn config_ports(cands: &mut BTreeMap<u16, Candidate>) {
     }
 }
 
+/// Windows: listening TCP ports from `netstat -ano` (no process names; every
+/// candidate is still verified by protocol probe).
+#[cfg(windows)]
+async fn process_ports(cands: &mut BTreeMap<u16, Candidate>) {
+    let Some(out) = run("netstat", &["-ano", "-p", "tcp"], 6).await else { return };
+    for line in out.lines().filter(|l| l.contains("LISTENING")) {
+        let f: Vec<&str> = line.split_whitespace().collect();
+        let (Some(addr), Some(pid)) = (f.get(1), f.last()) else { continue };
+        let Some((host, port)) = addr.rsplit_once(':') else { continue };
+        let Ok(port) = port.parse::<u16>() else { continue };
+        if !(host == "0.0.0.0" || host == "127.0.0.1" || host == "[::]" || host == "[::1]") || !DEFAULT_PORTS.contains(&port) { continue; }
+        let c = cands.entry(port).or_default();
+        c.sources.insert("process".into());
+        c.hint.get_or_insert_with(|| format!("listening (pid {pid})"));
+    }
+}
+
+#[cfg(not(windows))]
 async fn process_ports(cands: &mut BTreeMap<u16, Candidate>) {
     let Some(out) = run("/usr/sbin/lsof", &["-nP", "-iTCP", "-sTCP:LISTEN", "-Fpcn"], 4).await else { return };
     let (mut cmd, mut pid) = (String::new(), String::new());

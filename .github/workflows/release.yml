@@ -1,0 +1,41 @@
+name: Release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-latest, bundles: "dmg", target: "" }
+          - { os: windows-latest, bundles: "nsis", target: "" }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: src-tauri }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx tauri build --bundles ${{ matrix.bundles }}
+      - name: Collect artifacts (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          mkdir out
+          cp src-tauri/target/release/bundle/dmg/*.dmg out/Rust-DB-Manager_${GITHUB_REF_NAME}_macos-arm64.dmg
+      - name: Collect artifacts (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          mkdir out
+          cp src-tauri/target/release/bundle/nsis/*-setup.exe "out/Rust-DB-Manager_${GITHUB_REF_NAME}_windows-x64-setup.exe"
+          cp src-tauri/target/release/dbdeck.exe "out/Rust-DB-Manager_${GITHUB_REF_NAME}_windows-x64-portable.exe"
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: out/*
+          generate_release_notes: true
+          name: Rust DB Manager ${{ github.ref_name }}

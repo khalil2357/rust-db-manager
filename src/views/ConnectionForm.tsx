@@ -73,7 +73,7 @@ export default function ConnectionForm({ initial, onClose, onSaved }: { initial:
             </div>
             <div className="grid grid-cols-2 gap-3">
               <Field label="User"><input className="input" value={c.username} onChange={(e) => set("username", e.target.value)} autoComplete="off" /></Field>
-              <Field label="Password" hint="Stored in the macOS Keychain only.">
+              <Field label="Password" hint="Saved locally (user-only file). Never logged.">
                 <input className="input" type="password" value={pw} autoComplete="new-password" disabled={clearPw}
                   placeholder={c.has_password ? "•••••••• (saved — leave blank to keep)" : ""} onChange={(e) => { setPw(e.target.value); setTest(null); }} />
               </Field>

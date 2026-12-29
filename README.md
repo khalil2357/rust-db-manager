@@ -1,30 +1,64 @@
-# Rust DB Manager (rust-db-manager)
+<div align="center">
 
-A small, fast, native macOS database manager built with **Rust + Tauri 2** (React, TypeScript, Tailwind).
-Card-based UI, light and dark, with PostgreSQL, MySQL, MariaDB, SQLite, Redis/Valkey and MongoDB behind one adapter trait.
+# Rust DB Manager
 
-> Status: early (0.1). Built for personal use first; issues and PRs are welcome.
+**A small, fast, native database manager for macOS and Windows.**
+Rust + Tauri 2 core, flat SSMS-style UI. Under 5 MB to download.
+
+[![CI](https://github.com/khalil2357/rust-db-manager/actions/workflows/ci.yml/badge.svg)](https://github.com/khalil2357/rust-db-manager/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/khalil2357/rust-db-manager?include_prereleases)](https://github.com/khalil2357/rust-db-manager/releases)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Platforms](https://img.shields.io/badge/platforms-macOS%20%7C%20Windows-0078d7)
+
+PostgreSQL · MySQL · MariaDB · SQLite · Redis / Valkey · MongoDB
+
+<img src="docs/screenshots/start.jpg" alt="Start page with discovered servers" width="820">
+
+</div>
+
+## Screenshots
+
+| Query editor | Table records with universal search |
+|---|---|
+| <img src="docs/screenshots/query.jpg" alt="SQL editor and results grid"> | <img src="docs/screenshots/search.jpg" alt="Search across all columns of a table"> |
+
+## Download
+
+Get the latest build from [Releases](https://github.com/khalil2357/rust-db-manager/releases).
+
+| Platform | File | Size |
+|---|---|---|
+| macOS 12+ (Apple Silicon) | `Rust-DB-Manager_<version>_macos-arm64.dmg` | about 4.5 MB |
+| Windows 10 / 11 (x64) | `...windows-x64-setup.exe` installer, or `...portable.exe` | see release |
+
+Builds are not code-signed. macOS Gatekeeper and Windows SmartScreen will ask you to approve the first launch.
+The Windows build is produced by CI (GitHub Actions); it has not yet been tested by the maintainer on real Windows hardware, so please report problems.
+It needs the Microsoft WebView2 runtime, which ships with Windows 11 and current Windows 10.
 
 ## Features
 
-- **Dashboard** — discovered servers, saved connections, active connections, search (`⌘K`), new connection (`⌘N`).
-- **Discovery** — finds local servers from config files (Homebrew, Postgres.app), listening processes (`lsof`) and Docker published ports. A port is only reported after a **credential-free protocol probe** identifies it (MySQL/MariaDB handshake, PostgreSQL `SSLRequest`, Redis `PING`, MongoDB `hello`). Nothing is ever authenticated automatically. SQLite files are found by an opt-in scan of Desktop/Documents/Downloads (header-verified).
-- **Secure credentials** — passwords are kept in a user-only (0600) `secrets.json` in the app data folder, not the Keychain, so macOS never prompts. The file is plain JSON, not encrypted. They are never logged, or returned to the UI, and are redacted from error messages.
-- **Workspace** — database / schema / table tree (loaded on demand), records (filter, sort, paginate, insert, edit, delete), structure, indexes, foreign keys, info. Redis keys and MongoDB collections get engine-appropriate views.
-- **Operations** — create/drop database, schema, table; rename/truncate; add/drop/rename column; primary key; foreign keys; indexes. Destructive actions need confirmation (typing the name for drops).
-- **SQL editor** — syntax highlighting, `⌘↵` to run, duration, errors, history, bound parameters (`$1` / `?`). Redis gets a command console, MongoDB a JSON command runner.
-- **Read-only mode** — enforced at the session level where the engine allows it (PostgreSQL `default_transaction_read_only`, MySQL `READ ONLY` session, SQLite read-only open, Redis command flags, MongoDB command allow-list), with clear UI badges.
-- **Lean core** — async drivers, lazy per-database connections, idle sweeper, result caps, `opt-level = "s"` + LTO release profile.
+- **Start page** - discovered servers, saved connections, search (`Cmd/Ctrl+K`), new connection.
+- **Discovery** - finds local servers from config files, listening ports (`lsof` on macOS, `netstat` on Windows) and Docker published ports. A port is only reported after a protocol probe (handshake, `SSLRequest`, `PING`, `hello`); nothing is authenticated until you add the connection.
+- **Credentials** - passwords are kept in a user-only (0600) `secrets.json` in the app data folder, never logged and never sent to the UI. The file is plain JSON, not encrypted, and there are no OS keychain prompts.
+- **Object Explorer** - server, databases, schemas, tables and views, loaded on demand.
+- **Records** - filter, sort, paginate, insert, edit, delete, plus **universal search** across every column of the selected table.
+- **Structure tools** - create/drop database, schema, table; rename/truncate; columns, primary and foreign keys, indexes. Destructive actions need confirmation.
+- **SQL editor** - highlighting, `Cmd/Ctrl+Enter` to run, duration, errors, history, bound parameters (`$1` / `?`). Redis gets a command console, MongoDB a JSON command editor.
+- **Read-only mode** - enforced at the session level where the engine allows it.
+- **Lean core** - async drivers, lazy per-database connections, idle sweeper, result caps, size-optimised release profile (about 7.5 MB app on disk, under 5 MB compressed).
 
-## Install / build
+## Build from source
 
-Requirements: macOS 12+, Rust (stable), Node 20+.
+Requirements: Rust (stable), Node 20+. macOS 12+ or Windows 10+ with the WebView2 runtime.
 
 ```bash
 npm install
-npm run tauri dev        # development
-npm run tauri build      # produces src-tauri/target/release/bundle/{macos,dmg}
+npm run tauri dev                      # development
+npx tauri build --bundles dmg          # macOS
+npx tauri build --bundles nsis         # Windows
 ```
+
+Releases are built by [`release.yml`](.github/workflows/release.yml) when a `v*` tag is pushed.
 
 ## Tests
 
