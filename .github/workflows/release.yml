@@ -2,40 +2,62 @@ name: Release
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to build and release (e.g. v0.0.1)"
+        required: true
 permissions:
   contents: write
+env:
+  TAG: ${{ github.event.inputs.tag || github.ref_name }}
 jobs:
   build:
     strategy:
-      fail-fast: false
+      fail-fast: true
       matrix:
         include:
-          - { os: macos-latest, bundles: "dmg", target: "" }
-          - { os: windows-latest, bundles: "nsis", target: "" }
+          - { os: macos-latest, bundles: dmg }
+          - { os: windows-latest, bundles: nsis }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+        with: { ref: "${{ env.TAG }}" }
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with: { workspaces: src-tauri }
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
+      - run: cargo test --manifest-path src-tauri/Cargo.toml --lib
       - run: npx tauri build --bundles ${{ matrix.bundles }}
-      - name: Collect artifacts (macOS)
+      - name: Collect (macOS)
         if: runner.os == 'macOS'
         run: |
           mkdir out
-          cp src-tauri/target/release/bundle/dmg/*.dmg out/Rust-DB-Manager_${GITHUB_REF_NAME}_macos-arm64.dmg
-      - name: Collect artifacts (Windows)
+          cp src-tauri/target/release/bundle/dmg/*.dmg "out/Rust-DB-Manager_${TAG}_macos-arm64.dmg"
+      - name: Collect (Windows)
         if: runner.os == 'Windows'
         shell: bash
         run: |
           mkdir out
-          cp src-tauri/target/release/bundle/nsis/*-setup.exe "out/Rust-DB-Manager_${GITHUB_REF_NAME}_windows-x64-setup.exe"
-          cp src-tauri/target/release/dbdeck.exe "out/Rust-DB-Manager_${GITHUB_REF_NAME}_windows-x64-portable.exe"
+          cp src-tauri/target/release/bundle/nsis/*-setup.exe "out/Rust-DB-Manager_${TAG}_windows-x64-setup.exe"
+          cp src-tauri/target/release/dbdeck.exe "out/Rust-DB-Manager_${TAG}_windows-x64-portable.exe"
+      - uses: actions/upload-artifact@v4
+        with: { name: "dist-${{ matrix.os }}", path: out/*, if-no-files-found: error }
+
+  release:
+    needs: build            # runs only if BOTH platform builds succeeded
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: out, pattern: "dist-*", merge-multiple: true }
+      - name: Checksums
+        run: cd out && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
       - uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ env.TAG }}
+          name: Rust DB Manager ${{ env.TAG }}
           files: out/*
           generate_release_notes: true
-          name: Rust DB Manager ${{ github.ref_name }}
+          prerelease: ${{ startsWith(env.TAG, 'v0.0.') }}
