@@ -1,0 +1,46 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --bg: #f4f4f6; --panel: #ffffff; --panel2: #f0f0f3; --line: rgba(0,0,0,.09); --text: #1c1c1e; --muted: #6e6e75;
+  --accent: #0a74ff; --accent-fg: #fff; --danger: #e5384a; --ok: #28a745; --warn: #d98a00;
+  --shadow: 0 1px 2px rgba(0,0,0,.05), 0 6px 20px rgba(0,0,0,.05);
+  color-scheme: light;
+}
+.dark {
+  --bg: #111113; --panel: #1b1b1e; --panel2: #232327; --line: rgba(255,255,255,.09); --text: #f2f2f5; --muted: #9a9aa3;
+  --accent: #3b94ff; --danger: #ff5c6c; --ok: #3ccf5d; --warn: #f0a930;
+  --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.35);
+  color-scheme: dark;
+}
+@theme inline {
+  --color-bg: var(--bg); --color-panel: var(--panel); --color-panel2: var(--panel2); --color-line: var(--line);
+  --color-text: var(--text); --color-muted: var(--muted); --color-accent: var(--accent); --color-danger: var(--danger);
+  --color-ok: var(--ok); --color-warn: var(--warn);
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+}
+html, body, #root { height: 100%; }
+body { background: var(--bg); color: var(--text); font: 13px/1.45 var(--font-sans); -webkit-font-smoothing: antialiased; overflow: hidden; user-select: none; }
+input, textarea, select { user-select: text; }
+::selection { background: color-mix(in srgb, var(--accent) 30%, transparent); }
+* { scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); }
+.input { background: var(--panel2); border: 1px solid transparent; border-radius: 8px; padding: 6px 10px; outline: none; width: 100%; color: var(--text); }
+.input:focus { border-color: var(--accent); background: var(--panel); }
+.btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 8px; font-weight: 500; background: var(--panel2); color: var(--text); border: 1px solid var(--line); cursor: default; transition: filter .12s, background .12s; white-space: nowrap; }
+.btn:hover:not(:disabled) { filter: brightness(.96); } .dark .btn:hover:not(:disabled) { filter: brightness(1.15); }
+.btn:disabled { opacity: .45; }
+.btn-primary { background: var(--accent); color: var(--accent-fg); border-color: transparent; }
+.btn-danger { background: var(--danger); color: #fff; border-color: transparent; }
+.btn-ghost { background: transparent; border-color: transparent; }
+.chip { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 500; background: var(--panel2); color: var(--muted); }
+.mono { font-family: var(--font-mono); font-size: 12px; }
+.tok-k { color: #a626a4; } .tok-s { color: #50a14f; } .tok-n { color: #986801; } .tok-c { color: #8a8a93; font-style: italic; } .tok-f { color: #4078f2; }
+.dark .tok-k { color: #d68cf5; } .dark .tok-s { color: #98c379; } .dark .tok-n { color: #e5c07b; } .dark .tok-c { color: #6b6b75; } .dark .tok-f { color: #61afef; }
+table.grid { border-collapse: separate; border-spacing: 0; width: max-content; min-width: 100%; }
+table.grid th { position: sticky; top: 0; background: var(--panel); text-align: left; font-weight: 600; padding: 7px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; z-index: 1; }
+table.grid td { padding: 5px 12px; border-bottom: 1px solid var(--line); max-width: 360px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-mono); font-size: 12px; }
+table.grid tr:hover td { background: color-mix(in srgb, var(--accent) 6%, transparent); }
+@keyframes pop { from { opacity: 0; transform: scale(.97) translateY(4px); } to { opacity: 1; transform: none; } }
+.pop { animation: pop .14s ease-out; }

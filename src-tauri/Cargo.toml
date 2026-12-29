@@ -1,0 +1,39 @@
+[package]
+name = "dbdeck"
+version = "0.1.0"
+edition = "2021"
+description = "Minimal native database manager"
+
+[lib]
+name = "dbdeck_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
+[profile.dev]
+debug = 0
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+thiserror = "2"
+async-trait = "0.1"
+futures-util = "0.3"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "time", "io-util", "process", "sync"] }
+tokio-postgres = "0.7"
+mysql_async = { version = "0.37", default-features = false, features = ["minimal"] }
+rusqlite = { version = "0.37", features = ["bundled"] }
+redis = { version = "0.32", default-features = false, features = ["tokio-comp", "aio"] }
+mongodb = { version = "3", default-features = false, features = ["rustls-tls", "bson-3", "compat-3-3-0"] }
+keyring = { version = "3", features = ["apple-native"] }
+uuid = { version = "1", features = ["v4"] }
