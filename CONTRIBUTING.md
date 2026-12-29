@@ -2,7 +2,7 @@
 
 1. `npm install`, then `npm run tauri dev`.
 2. Keep Rust warnings at zero: `cargo check` and `cargo test` from `src-tauri/`; `npx tsc --noEmit` for the UI.
-3. Never log or return passwords. Credentials go through `security.rs` (Keychain) only.
+3. Never log or return passwords. Credentials go through `security.rs` (secret store) only.
 4. SQL must use bound parameters; identifiers go through `Dialect::id`. Raw fragments (types, defaults) must be validated like in `sqlgen::raw_ok`.
 5. New engine features belong behind `Capabilities` / the adapter trait, not in UI `if (engine === …)` checks where avoidable.
 

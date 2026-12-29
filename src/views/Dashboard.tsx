@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Moon, Plus, RefreshCw, Search, Sun, Radar, Lock, FileSearch } from "lucide-react";
+import { Plus, RefreshCw, Search, Radar, Lock, FileSearch } from "lucide-react";
+import { useCmd } from "../cmd";
 import { api, errText } from "../api";
 import type { ConnInfo, ConnectionConfig, Discovered } from "../types";
 import { Confirm, ENGINES, EngineIcon, Menu, Spinner, useToast } from "../components/ui";
 import ConnectionForm, { blankConfig } from "./ConnectionForm";
 
-export default function Dashboard({ dark, toggleTheme, onOpen }: { dark: boolean; toggleTheme: () => void; onOpen: (c: ConnInfo) => void }) {
+export default function Dashboard({ onOpen, startWithForm, onFormShown }: { onOpen: (c: ConnInfo) => void; startWithForm?: boolean; onFormShown?: () => void }) {
   const toast = useToast();
   const [saved, setSaved] = useState<ConnectionConfig[]>([]);
   const [active, setActive] = useState<ConnInfo[]>([]);
@@ -16,6 +17,7 @@ export default function Dashboard({ dark, toggleTheme, onOpen }: { dark: boolean
   const [form, setForm] = useState<ConnectionConfig | null>(null);
   const [del, setDel] = useState<ConnectionConfig | null>(null);
   const search = useRef<HTMLInputElement>(null);
+  useEffect(() => { if (startWithForm) { setForm(blankConfig()); onFormShown?.(); } }, [startWithForm]); // eslint-disable-line
 
   const reload = useCallback(async () => { setSaved(await api.connections()); setActive(await api.active()); }, []);
   const scan = useCallback(async (files = false) => {
@@ -27,11 +29,11 @@ export default function Dashboard({ dark, toggleTheme, onOpen }: { dark: boolean
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key === "k") { e.preventDefault(); search.current?.focus(); }
-      if ((e.metaKey || e.ctrlKey) && e.key === "n") { e.preventDefault(); setForm(blankConfig()); }
     };
     window.addEventListener("keydown", h); return () => window.removeEventListener("keydown", h);
   }, []);
 
+  useCmd((c) => { if (c === "new-connection") setForm(blankConfig()); if (c === "rescan") scan(false); if (c === "refresh") { reload(); scan(false); } });
   const match = (s: string) => s.toLowerCase().includes(q.toLowerCase());
   const activeIds = new Set(active.map((a) => a.id));
   const savedKeys = new Set(saved.map((s) => `${s.engine}|${s.host}|${s.port}|${s.path}`));
@@ -50,17 +52,16 @@ export default function Dashboard({ dark, toggleTheme, onOpen }: { dark: boolean
 
   return (
     <div className="flex h-full flex-col">
-      <header data-tauri-drag-region className="flex items-center gap-3 border-b border-line bg-panel/70 py-3 pl-[88px] pr-5 backdrop-blur">
-        <div data-tauri-drag-region className="text-[15px] font-semibold tracking-tight">DBDeck</div>
+      <header data-tauri-drag-region className="flex items-center gap-3 border-b border-line bg-bg px-3 py-1.5">
+        <div data-tauri-drag-region className="text-[13px] font-semibold">Rust DB</div>
         <div className="relative mx-auto w-full max-w-md">
           <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
           <input ref={search} className="input !pl-8" placeholder="Search connections   ⌘K" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
         <button className="btn" onClick={() => setForm(blankConfig())}><Plus size={14} />New</button>
-        <button className="btn btn-ghost !p-2" onClick={toggleTheme} aria-label="Toggle theme">{dark ? <Sun size={16} /> : <Moon size={16} />}</button>
       </header>
 
-      <main className="flex-1 space-y-8 overflow-auto px-8 py-6">
+      <main className="flex-1 space-y-8 overflow-auto px-4 py-3">
         {active.length > 0 && (
           <Section title="Active connections">
             {active.filter((a) => match(a.name)).map((a) => (

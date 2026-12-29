@@ -150,7 +150,12 @@ impl Adapter for MongoAdapter {
     async fn browse(&self, t: &Target, q: &BrowseQuery) -> Result<QueryResult> {
         let coll = self.coll(t);
         let started = Instant::now();
-        let f = filter_doc(&q.filters)?;
+        let mut f = filter_doc(&q.filters)?;
+        if let Some(s) = q.search.as_deref().map(str::trim).filter(|s| !s.is_empty() && !q.search_cols.is_empty()) {
+            let rx = regex_escape(s);
+            let ors: Vec<Bson> = q.search_cols.iter().map(|c| Bson::Document(doc! { c.clone(): doc! {"$regex": rx.clone(), "$options": "i"} })).collect();
+            f.insert("$or", ors);
+        }
         let mut find = coll.find(f.clone()).skip(q.offset).limit(q.limit.clamp(1, 5000) as i64);
         if let Some(s) = &q.sort { find = find.sort(doc! { s.clone(): if q.desc { -1 } else { 1 } }); }
         let docs: Vec<Document> = find.await.map_err(|e| self.qe(e))?.try_collect().await.map_err(|e| self.qe(e))?;

@@ -1,23 +1,40 @@
-//! Keychain access, identifier quoting, redaction, read-only statement checks.
+//! Local secret store, identifier quoting, redaction, read-only statement checks.
 use crate::error::{AppError, Result};
 
-const SERVICE: &str = "dev.dbdeck.app";
+use std::collections::HashMap;
+use std::path::PathBuf;
+use std::sync::{Mutex, OnceLock};
 
-fn entry(id: &str) -> Result<keyring::Entry> {
-    keyring::Entry::new(SERVICE, id).map_err(|e| AppError::Keychain(e.to_string()))
+// Secrets live in `secrets.json` (mode 0600) inside the app data dir. No macOS
+// Keychain, so no password prompts. The file is plain JSON readable by the user
+// account only; it is never logged and never sent to the UI.
+static FILE: OnceLock<PathBuf> = OnceLock::new();
+static LOCK: Mutex<()> = Mutex::new(());
+
+pub fn init(dir: &std::path::Path) { let _ = FILE.set(dir.join("secrets.json")); }
+
+fn load() -> HashMap<String, String> {
+    FILE.get().and_then(|p| std::fs::read_to_string(p).ok()).and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default()
+}
+fn save(m: &HashMap<String, String>) -> Result<()> {
+    use std::io::Write;
+    let p = FILE.get().ok_or_else(|| AppError::Keychain("secret store not initialised".into()))?;
+    let tmp = p.with_extension("tmp");
+    let mut o = std::fs::OpenOptions::new();
+    o.write(true).create(true).truncate(true);
+    #[cfg(unix)] { use std::os::unix::fs::OpenOptionsExt; o.mode(0o600); }
+    let mut f = o.open(&tmp).map_err(|e| AppError::Keychain(e.to_string()))?;
+    f.write_all(serde_json::to_string(m).unwrap_or_default().as_bytes()).map_err(|e| AppError::Keychain(e.to_string()))?;
+    std::fs::rename(&tmp, p).map_err(|e| AppError::Keychain(e.to_string()))
 }
 pub fn set_password(id: &str, pw: &str) -> Result<()> {
-    entry(id)?.set_password(pw).map_err(|e| AppError::Keychain(e.to_string()))
+    let _g = LOCK.lock().unwrap();
+    let mut m = load(); m.insert(id.into(), pw.into()); save(&m)
 }
-pub fn get_password(id: &str) -> Result<Option<String>> {
-    match entry(id)?.get_password() {
-        Ok(p) => Ok(Some(p)),
-        Err(keyring::Error::NoEntry) => Ok(None),
-        Err(e) => Err(AppError::Keychain(e.to_string())),
-    }
-}
+pub fn get_password(id: &str) -> Result<Option<String>> { let _g = LOCK.lock().unwrap(); Ok(load().get(id).cloned()) }
 pub fn delete_password(id: &str) {
-    if let Ok(e) = entry(id) { let _ = e.delete_credential(); }
+    let _g = LOCK.lock().unwrap();
+    let mut m = load(); if m.remove(id).is_some() { let _ = save(&m); }
 }
 
 /// Remove any occurrence of the secret from a message before it leaves the core.

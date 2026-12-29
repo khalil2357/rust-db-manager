@@ -65,11 +65,27 @@ fn where_clause(d: Dialect, filters: &[Filter], types: &HashMap<String, String>,
     Ok(if parts.is_empty() { String::new() } else { format!(" WHERE {}", parts.join(" AND ")) })
 }
 
+/// ` (col1 LIKE ? OR col2 LIKE ? ...)` over every searchable column, or empty.
+fn search_clause(d: Dialect, q: &BrowseQuery, params: &mut Params) -> String {
+    let s = match q.search.as_deref().map(str::trim) { Some(s) if !s.is_empty() && !q.search_cols.is_empty() => s, _ => return String::new() };
+    let like = if d == Dialect::Pg { "ILIKE" } else { "LIKE" };
+    let v = format!("%{}%", s.replace('\\', "\\\\").replace('%', "\\%").replace('_', "\\_"));
+    let esc = if d == Dialect::My { "'\\\\'" } else { "'\\'" };
+    let ors: Vec<String> = q.search_cols.iter().map(|c| {
+        params.push(Some(v.clone()));
+        let ph = if d == Dialect::Pg { format!("${}", params.len()) } else { "?".into() };
+        format!("{} {like} {ph} ESCAPE {esc}", d.textcol(c))
+    }).collect();
+    format!("({})", ors.join(" OR "))
+}
+
 pub struct BrowseSql { pub select: String, pub count: String, pub params: Params }
 
 pub fn browse(d: Dialect, t: &Target, q: &BrowseQuery, types: &HashMap<String, String>) -> Result<BrowseSql> {
     let mut params = vec![];
-    let wh = where_clause(d, &q.filters, types, &mut params)?;
+    let mut wh = where_clause(d, &q.filters, types, &mut params)?;
+    let sc = search_clause(d, q, &mut params);
+    if !sc.is_empty() { wh = if wh.is_empty() { format!(" WHERE {sc}") } else { format!("{wh} AND {sc}") }; }
     let tbl = d.table(t);
     let order = match &q.sort { Some(c) => format!(" ORDER BY {} {}", d.id(c), if q.desc { "DESC" } else { "ASC" }), None => String::new() };
     let limit = q.limit.clamp(1, 5000);
@@ -215,7 +231,7 @@ mod tests {
     fn browse_binds_values_never_inlines_them() {
         let mut types = HashMap::new();
         types.insert("id".to_string(), "integer".to_string());
-        let q = BrowseQuery { offset: 20, limit: 10, sort: Some("id".into()), desc: true, filters: vec![f("id", "eq", "5; DROP TABLE x"), f("name", "contains", "a%b")] };
+        let q = BrowseQuery { offset: 20, limit: 10, sort: Some("id".into()), desc: true, filters: vec![f("id", "eq", "5; DROP TABLE x"), f("name", "contains", "a%b")], ..Default::default() };
         let b = browse(Dialect::Pg, &t(), &q, &types).unwrap();
         assert!(b.select.contains("\"id\" = $1::text::integer"), "{}", b.select);
         assert!(b.select.contains("ILIKE $2"));
@@ -248,5 +264,13 @@ mod tests {
         assert!(admin(Dialect::Pg, &op, None).unwrap()[0].starts_with("DROP INDEX \"public\".\"i\""));
         assert!(admin(Dialect::My, &op, None).unwrap()[0].starts_with("DROP INDEX `i` ON"));
         assert!(admin(Dialect::Lite, &AdminOp::AddPrimaryKey { target: t(), columns: vec!["a".into()] }, None).is_err());
+    }
+
+    #[test]
+    fn universal_search_ors_all_columns_with_bound_value() {
+        let q = BrowseQuery { limit: 10, search: Some("x'; DROP--".into()), search_cols: vec!["a".into(), "b".into()], ..Default::default() };
+        let b = browse(Dialect::Pg, &t(), &q, &HashMap::new()).unwrap();
+        assert!(b.select.contains("(\"a\"::text ILIKE $1 ESCAPE") && b.select.contains(" OR \"b\"::text ILIKE $2"));
+        assert!(!b.select.contains("DROP") && b.params.len() == 2);
     }
 }

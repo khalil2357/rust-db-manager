@@ -1,11 +1,11 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "DBDeck",
+  "productName": "Rust DB Manager",
   "version": "0.1.0",
   "identifier": "dev.dbdeck.app",
   "build": { "beforeDevCommand": "npm run dev", "devUrl": "http://localhost:1420", "beforeBuildCommand": "npm run build", "frontendDist": "../dist" },
   "app": {
-    "windows": [{ "label": "main", "title": "DBDeck", "width": 1240, "height": 800, "minWidth": 900, "minHeight": 600, "titleBarStyle": "Overlay", "hiddenTitle": true, "center": true }],
+    "windows": [{ "label": "main", "title": "Rust DB Manager", "width": 1240, "height": 800, "minWidth": 900, "minHeight": 600, "titleBarStyle": "Visible", "center": true }],
     "security": { "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src ipc: http://ipc.localhost" }
   },
   "bundle": {

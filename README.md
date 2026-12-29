@@ -1,4 +1,4 @@
-# DBDeck (rust-db-manager)
+# Rust DB Manager (rust-db-manager)
 
 A small, fast, native macOS database manager built with **Rust + Tauri 2** (React, TypeScript, Tailwind).
 Card-based UI, light and dark, with PostgreSQL, MySQL, MariaDB, SQLite, Redis/Valkey and MongoDB behind one adapter trait.
@@ -9,7 +9,7 @@ Card-based UI, light and dark, with PostgreSQL, MySQL, MariaDB, SQLite, Redis/Va
 
 - **Dashboard** — discovered servers, saved connections, active connections, search (`⌘K`), new connection (`⌘N`).
 - **Discovery** — finds local servers from config files (Homebrew, Postgres.app), listening processes (`lsof`) and Docker published ports. A port is only reported after a **credential-free protocol probe** identifies it (MySQL/MariaDB handshake, PostgreSQL `SSLRequest`, Redis `PING`, MongoDB `hello`). Nothing is ever authenticated automatically. SQLite files are found by an opt-in scan of Desktop/Documents/Downloads (header-verified).
-- **Secure credentials** — passwords live only in the macOS Keychain. They are never written to disk, logged, or returned to the UI, and are redacted from error messages.
+- **Secure credentials** — passwords are kept in a user-only (0600) `secrets.json` in the app data folder, not the Keychain, so macOS never prompts. The file is plain JSON, not encrypted. They are never logged, or returned to the UI, and are redacted from error messages.
 - **Workspace** — database / schema / table tree (loaded on demand), records (filter, sort, paginate, insert, edit, delete), structure, indexes, foreign keys, info. Redis keys and MongoDB collections get engine-appropriate views.
 - **Operations** — create/drop database, schema, table; rename/truncate; add/drop/rename column; primary key; foreign keys; indexes. Destructive actions need confirmation (typing the name for drops).
 - **SQL editor** — syntax highlighting, `⌘↵` to run, duration, errors, history, bound parameters (`$1` / `?`). Redis gets a command console, MongoDB a JSON command runner.
@@ -42,7 +42,7 @@ src-tauri/src/
   sqlgen.rs          dialect-aware SQL generation, bound parameters only
   discovery.rs       candidate sources + protocol probes
   connections.rs     active connection registry and sweeper
-  authentication.rs  password resolution (Keychain)      security.rs  Keychain, redaction, read-only checks
+  authentication.rs  password resolution      security.rs  secret store, redaction, read-only checks
   storage.rs         JSON store for configs/history (no secrets)
   query.rs           execution, timing, history        metadata.rs  TTL cache for tree metadata
   commands.rs        Tauri command surface             error.rs     structured errors

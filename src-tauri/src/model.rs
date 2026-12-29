@@ -151,6 +151,11 @@ pub struct BrowseQuery {
     pub desc: bool,
     #[serde(default)]
     pub filters: Vec<Filter>,
+    /// Universal search: case-insensitive substring match across `search_cols`.
+    #[serde(default)]
+    pub search: Option<String>,
+    #[serde(default)]
+    pub search_cols: Vec<String>,
 }
 fn default_limit() -> u64 {
     100

@@ -18,7 +18,7 @@ export interface ForeignKeyInfo { name: string; columns: string[]; ref_schema: s
 export interface Structure { columns: ColumnInfo[]; indexes: IndexInfo[]; foreign_keys: ForeignKeyInfo[]; info: [string, string][]; editable: boolean }
 export interface Target { database?: string | null; schema?: string | null; name: string }
 export interface Filter { column: string; op: string; value: string }
-export interface BrowseQuery { offset: number; limit: number; sort?: string | null; desc: boolean; filters: Filter[] }
+export interface BrowseQuery { offset: number; limit: number; sort?: string | null; desc: boolean; filters: Filter[]; search?: string | null; search_cols?: string[] }
 export interface ResultColumn { name: string; type_name: string }
 export type Cell = string | number | boolean | null | object;
 export interface QueryResult { columns: ResultColumn[]; rows: Cell[][]; affected: number | null; duration_ms: number; truncated: boolean; total: number | null; message: string | null }

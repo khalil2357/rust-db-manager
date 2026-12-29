@@ -22,11 +22,11 @@ async fn sql_lifecycle(a: &dyn Adapter, dbname: &str, schema: Option<&str>, id_t
             NewColumn { name: "qty".into(), data_type: "integer".into(), nullable: false, primary_key: false, default: Some("0".into()) }] }).await?;
         a.mutate(&t, Mutation::Insert { values: obj(json!({"title": "it's \"quoted\"; DROP TABLE items;--", "qty": 3})) }).await?;
         a.mutate(&t, Mutation::Insert { values: obj(json!({"title": null})) }).await?;
-        let b = a.browse(&t, &BrowseQuery { offset: 0, limit: 10, sort: Some("id".into()), desc: false, filters: vec![] }).await?;
+        let b = a.browse(&t, &BrowseQuery { offset: 0, limit: 10, sort: Some("id".into()), desc: false, filters: vec![], ..Default::default() }).await?;
         assert_eq!(b.total, Some(2)); assert_eq!(b.rows.len(), 2);
         assert_eq!(b.rows[0][1], json!("it's \"quoted\"; DROP TABLE items;--"), "injection-looking text is stored verbatim");
         assert_eq!(b.rows[1][1], Value::Null);
-        let f = a.browse(&t, &BrowseQuery { offset: 0, limit: 10, sort: None, desc: false, filters: vec![Filter { column: "qty".into(), op: "gte".into(), value: "3".into() }, Filter { column: "title".into(), op: "contains".into(), value: "quoted".into() }] }).await?;
+        let f = a.browse(&t, &BrowseQuery { offset: 0, limit: 10, sort: None, desc: false, filters: vec![Filter { column: "qty".into(), op: "gte".into(), value: "3".into() }, Filter { column: "title".into(), op: "contains".into(), value: "quoted".into() }], ..Default::default() }).await?;
         assert_eq!(f.total, Some(1));
         let id = b.rows[0][0].clone();
         let n = a.mutate(&t, Mutation::Update { key: obj(json!({"id": id})), values: obj(json!({"qty": 9})) }).await?;

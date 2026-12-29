@@ -11,6 +11,8 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
             let dir = app.path().app_data_dir()?;
+            std::fs::create_dir_all(&dir).ok();
+            security::init(&dir);
             let storage = Arc::new(storage::Storage::open(dir).map_err(|e| e.to_string())?);
             let mgr = Arc::new(connections::Manager::new(storage));
             let sweeper = mgr.clone();

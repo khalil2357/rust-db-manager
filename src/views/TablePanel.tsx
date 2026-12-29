@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, Filter, Pencil, Plus, RefreshCw, Trash2, X, Lock, Clock } from "lucide-react";
+import { Search, ChevronLeft, ChevronRight, Filter, Pencil, Plus, RefreshCw, Trash2, X, Lock, Clock } from "lucide-react";
 import { api, errText } from "../api";
 import type { BrowseQuery, Cell, ConnInfo, Filter as F, QueryResult, Structure, Target } from "../types";
 import { Confirm, Spinner, useToast } from "../components/ui";
@@ -16,6 +16,7 @@ export default function TablePanel({ conn, target, kind, onChanged }: { conn: Co
   const [st, setSt] = useState<Structure | null>(null);
   const [res, setRes] = useState<QueryResult | null>(null);
   const [q, setQ] = useState<BrowseQuery>({ offset: 0, limit: 100, desc: false, filters: [] });
+  const [sq, setSq] = useState("");
   const [draft, setDraft] = useState<F[]>([]);
   const [showFilters, setShowFilters] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -36,7 +37,7 @@ export default function TablePanel({ conn, target, kind, onChanged }: { conn: Co
     try { setRes(await api.browse(conn.id, target, query)); } catch (e) { setErr(errText(e)); setRes(null); } finally { setLoading(false); }
   }, [conn.id, target]); // eslint-disable-line
 
-  useEffect(() => { setTab("records"); setSt(null); setRes(null); setDraft([]); const nq = { offset: 0, limit: 100, desc: false, filters: [] }; setQ(nq); loadStructure(); load(nq); }, [key]); // eslint-disable-line
+  useEffect(() => { setTab("records"); setSt(null); setRes(null); setDraft([]); setSq(""); const nq = { offset: 0, limit: 100, desc: false, filters: [] }; setQ(nq); loadStructure(); load(nq); }, [key]); // eslint-disable-line
   const apply = (nq: BrowseQuery) => { setQ(nq); load(nq); };
   const refresh = () => { loadStructure(); load(q); };
   const names = useMemo(() => res?.columns.map((c) => c.name) ?? [], [res]);
@@ -65,6 +66,13 @@ export default function TablePanel({ conn, target, kind, onChanged }: { conn: Co
         <>
           <div className="flex items-center gap-2 border-b border-line px-4 py-2">
             {canFilter && <button className={`btn ${q.filters.length ? "!border-accent !text-accent" : ""}`} onClick={() => { setShowFilters(!showFilters); if (!draft.length) setDraft([{ column: names[0] ?? "", op: "contains", value: "" }]); }}><Filter size={14} />Filter{q.filters.length ? ` (${q.filters.length})` : ""}</button>}
+            {canFilter && (
+              <div className="relative">
+                <Search size={13} className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-muted" />
+                <input className="input !pl-7 w-56" placeholder="Search all columns…" value={sq} onChange={(e) => setSq(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === "Enter") apply({ ...q, offset: 0, search: sq.trim() || null, search_cols: names }); if (e.key === "Escape") { setSq(""); apply({ ...q, offset: 0, search: null }); } }} />
+              </div>
+            )}
             {editable && (isKV ? <button className="btn" onClick={() => setEdit({ mode: "insert" })}><Plus size={14} />Add</button> : <button className="btn" onClick={() => setEdit({ mode: "insert" })}><Plus size={14} />Insert row</button>)}
             {isKV && !ro && <><button className="btn" onClick={() => setTtl(true)}><Clock size={14} />TTL</button><button className="btn btn-ghost !text-danger" onClick={() => setDelKey(true)}><Trash2 size={14} />Delete key</button></>}
             {!editable && !ro && st && !isKV && <span className="chip" title="Editing needs a primary key on a base table">read-only table (no primary key / view)</span>}
